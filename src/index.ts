@@ -1,5 +1,5 @@
 import { ethers } from "ethers";
-import Counter from "../artifacts/contracts/Counter.sol/Counter.json";
+import Counter from "../artifacts/contracts/Counter.sol/Counter.json" with { type: "json" };
 
 function getEthereumProxy() {
     // @ts-ignore
@@ -8,7 +8,7 @@ function getEthereumProxy() {
     return proxy;
 }
 
-function requestEthereumProxy(method) {
+function requestEthereumProxy(method: string) {
     return async function () {
         const proxy = getEthereumProxy();
         const accounts = await proxy.request({method}) as string[];
@@ -21,15 +21,17 @@ const requestAccounts = requestEthereumProxy("eth_requestAccounts");
 
 async function run() {
     if (!await hasAccounts() && !await requestAccounts()) { throw new Error("No accounts found!");}
+    const address = process.env.CONTRACT_ADDRESS;
+    if (!address) { throw new Error("CONTRACT_ADDRESS is not configured"); }
     const contract = new ethers.Contract(
-        process.env.CONTRACT_ADDRESS,
+        address,
         Counter.abi,
-        new ethers.providers.Web3Provider(getEthereumProxy()).getSigner()
+        await new ethers.BrowserProvider(getEthereumProxy()).getSigner()
     );
     console.info(contract);
     const counter = document.createElement("div");
-    async function setCounter(count?) {
-        counter.innerText = String(count | await contract.getCounter());
+    async function setCounter(count?: bigint | number) {
+        counter.innerText = String(count ?? await contract.getCounter());
     }
     await setCounter();
     document.body.appendChild(counter);
@@ -39,8 +41,8 @@ async function run() {
         const transaction = await contract.count();
     }
     document.body.appendChild(button);
-    contract.on(contract.filters.CounterInc(),  async (count) => {
-        await setCounter(count);
+    contract.on(contract.filters.CounterInc(),  async () => {
+        await setCounter();
     });
 }
 

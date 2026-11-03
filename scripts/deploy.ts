@@ -1,26 +1,23 @@
-import "@nomiclabs/hardhat-ethers";
-import { ethers } from "hardhat";
-import { networkInterfaces } from "os";
+import { network } from "hardhat";
+const { ethers } = await network.create();
 
-// @ts-ignore
-async function getContract(contractName) {
+async function getContract(contractName: string) {
     const factory = await ethers.getContractFactory(contractName);
     const contract = await factory.deploy();
-    await contract.deployed();
+    await contract.waitForDeployment();
     return contract;
 }
 
-async function deploy(contractName) {
+async function deploy(contractName: string) {
     return await getContract(contractName);
 }
 
-// @ts-ignore
-async function sayHello(contract) {
+async function sayHello(contract: any) {
     console.log(await contract.hello());
 }
 
-async function count(contract) {
-    console.log(await contract.count());
+async function count(contract: any) {
+    await (await contract.count()).wait();
     console.log("Counter:", await contract.getCounter());
 }
 
